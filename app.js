@@ -1,6 +1,4 @@
-// RIZZ client configuration
-// Paste your newly rotated YanzAPI key here. This key is visible to visitors.
-const YANZ_API_KEY = "yn-le4mlm4-g0.6RmhguhVU_6aomeRPbP0N";
+// API key disimpan di Vercel Environment Variables (YANZ_API_KEY).
 const $ = (s, root=document) => root.querySelector(s);
 const view = $("#view");
 let currentPage = "home";
@@ -9,13 +7,17 @@ let lastResults = [];
 
 async function api(path, params={}) {
   const url = new URL(path, location.origin);
-  Object.entries(params).forEach(([k,v]) => url.searchParams.set(k, v));
-  const res = await fetch(url);
-  const data = await res.json();
-  if (!res.ok || data.status === false) throw new Error(data.message || `Request failed (${res.status})`);
+  Object.entries(params).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, v); });
+  const res = await fetch(url, {headers: {"Accept":"application/json"}});
+  const raw = await res.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error(`Respons server tidak valid (HTTP ${res.status}).`); }
+  if (!res.ok || data.status === false || data.success === false) {
+    if (res.status === 429) throw new Error("Provider membatasi request (429). Tunggu sebentar lalu coba lagi.");
+    throw new Error(data.message || data.msg || `Request gagal (HTTP ${res.status}).`);
+  }
   return data;
 }
-function keyReady(){return YANZ_API_KEY && !YANZ_API_KEY.includes("PASTE_");}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function setPage(page){currentPage=page;document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));render();}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
@@ -33,12 +35,59 @@ function home(){
  <article class="panel"><h3>▣ RIZZ Anime</h3><p class="muted">Anime terbaru, pencarian, detail dan episode.</p><button onclick="setPage('anime')">Jelajahi anime</button></article></div>
  <div class="notice">Gunakan konten dan layanan streaming sesuai hak akses serta ketentuan sumbernya.</div>`;
 }
+function safeMediaUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try { const u = new URL(value, location.origin); return ["https:","http:"].includes(u.protocol) ? u.href : ""; }
+  catch { return ""; }
+}
+function getField(obj, paths) {
+  for (const path of paths) {
+    const value = path.split(".").reduce((v,k) => v && v[k], obj);
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  return "";
+}
+function showTikTokResult(payload) {
+  const out = $("#tt-out");
+  const data = payload?.data?.data || payload?.data || payload?.result || payload || {};
+  const title = getField(data, ["title","desc","caption","content"]);
+  const author = getField(data, ["author.nickname","author.name","author.unique_id","nickname","username"]);
+  const video = safeMediaUrl(getField(data, ["hdplay","play","video_url","download_url","url","wmplay","video.play","video.url"]));
+  const audio = safeMediaUrl(getField(data, ["music","music_url","audio","audio_url","music.play"]));
+  const cover = safeMediaUrl(getField(data, ["cover","origin_cover","thumbnail","cover_url"]));
+  const photos = Array.isArray(data.images) ? data.images.map(safeMediaUrl).filter(Boolean) : [];
+  const caption = title || "Konten berhasil diproses.";
+  const actions = [];
+  if (video) actions.push(`<a href="${escapeHtml(video)}" target="_blank" rel="noopener" class="result-link">Download video</a>`);
+  if (audio) actions.push(`<a href="${escapeHtml(audio)}" target="_blank" rel="noopener" class="result-link secondary">Download audio</a>`);
+  photos.forEach((url,i) => actions.push(`<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="result-link secondary">Foto ${i+1}</a>`));
+  out.className = "tt-result";
+  out.innerHTML = `${cover ? `<img class="tt-cover" src="${escapeHtml(cover)}" alt="Preview">` : ""}
+    <div class="tt-result-copy"><b class="tt-ok">BERHASIL DIPROSES</b>
+    ${author ? `<p class="tt-author">${escapeHtml(author)}</p>` : ""}
+    <p id="tt-caption">${escapeHtml(caption)}</p></div>
+    <div class="tt-result-actions">${actions.join("")}</div>
+    <button id="tt-copy" type="button">Salin caption</button>
+    ${!video && !audio && !photos.length ? `<details><summary>Respons teknis</summary><pre>${escapeHtml(JSON.stringify(payload,null,2))}</pre></details>` : ""}`;
+  $("#tt-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(caption); $("#tt-copy").textContent = "Caption tersalin"; }
+    catch { $("#tt-copy").textContent = "Tidak bisa menyalin"; }
+  };
+}
 function tiktok(){
- view.innerHTML=`<div class="section-head"><h2>TikTok Downloader</h2></div><div class="panel">
- <label>Link video TikTok</label><input id="tt-url" placeholder="https://www.tiktok.com/@user/video/...">
- <label>Provider</label><select id="tt-provider"><option value="yanz">YanzAPI</option><option value="tikwm">TikWM</option></select>
- <button id="tt-go">Proses link</button><div id="tt-out" class="status"></div></div>`;
- $("#tt-go").onclick=async()=>{const out=$("#tt-out");out.textContent="Memproses...";try{const provider=$("#tt-provider").value;const data=await api("/api/download",{provider,url:$("#tt-url").value.trim(),apikey:YANZ_API_KEY});out.textContent=JSON.stringify(data.result||data,null,2);}catch(e){out.textContent="Error: "+e.message;}};
+  view.innerHTML=`<div class="section-head"><h2>TikTok Downloader</h2></div><div class="panel">
+  <label>Link video TikTok</label><input id="tt-url" placeholder="https://www.tiktok.com/@user/video/...">
+  <label>Provider</label><select id="tt-provider"><option value="yanz">YanzAPI</option><option value="tikwm">TikWM</option></select>
+  <button id="tt-go">Proses link</button><div id="tt-out" class="status">Tempel link TikTok, lalu tekan Proses link.</div></div>`;
+  $("#tt-go").onclick=async()=>{
+    const btn=$("#tt-go"), out=$("#tt-out"), link=$("#tt-url").value.trim();
+    if (!link) { out.textContent="Masukkan link TikTok terlebih dahulu."; return; }
+    if (!/^https?:\/\/(www\.|vm\.|vt\.)?tiktok\.com\//i.test(link)) { out.textContent="Link TikTok tidak valid."; return; }
+    btn.disabled=true; btn.textContent="Memproses..."; out.className="status"; out.textContent="Menghubungi provider...";
+    try { showTikTokResult(await api("/api/download",{provider:$("#tt-provider").value,url:link})); }
+    catch(e) { out.className="status"; out.textContent="Gagal: "+e.message; }
+    finally { btn.disabled=false; btn.textContent="Proses link"; }
+  };
 }
 function searchPage(){view.innerHTML=`<div class="section-head"><h2>Cari Anime</h2></div><div class="panel"><input id="anime-q" placeholder="Contoh: One Piece"><button id="anime-search">Cari</button></div><div id="anime-results" class="grid"></div>`;$("#anime-search").onclick=()=>searchAnime();}
 function anime(){animeLatest();}
@@ -87,3 +136,4 @@ async function openEpisode(slug,title){
 }
 function saveAnime(item){if(!saved.some(x=>x.slug===item.slug)){saved.push(item);localStorage.setItem("rizzAnimeList",JSON.stringify(saved));}alert("Disimpan ke My List.");}
 function myList(){view.innerHTML=`<div class="section-head"><h2>My List</h2></div><div class="grid">${saved.map((x,i)=>`<article class="anime-card" data-index="${i}"><img src="${escapeHtml(x.poster||"")}" alt=""><div class="meta"><h3>${escapeHtml(x.title)}</h3></div></article>`).join("")||"<p>Belum ada anime tersimpan.</p>"}</div>`;view.querySelectorAll(".anime-card").forEach(c=>c.onclick=()=>openDetail(saved[Number(c.dataset.index)]));}
+  
