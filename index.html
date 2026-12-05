@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4ca28">
+  <title>RIZZ.TT — TikTok Downloader</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar wrap">
+    <a class="brand" href="/">RIZZ<span>.TT</span></a>
+    <span class="top-tag">MEDIA TOOL / 01</span>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">FAST · SIMPLE · MULTI PROVIDER</p>
+        <h1>YOUR MEDIA.<br><span>YOUR WAY.</span></h1>
+        <p class="sub">Unduh video, foto, audio, dan thumbnail TikTok dari satu tempat.</p>
+      </div>
+      <div class="sticker" aria-hidden="true">R<br>TT</div>
+    </section>
+
+    <section class="panel downloader">
+      <div class="section-head">
+        <div><p class="eyebrow">01 / INPUT</p><h2>Tempel tautan</h2></div>
+        <span class="pill">TIKTOK</span>
+      </div>
+      <label class="field-label" for="urlInput">URL video atau foto TikTok</label>
+      <div class="url-row">
+        <input id="urlInput" type="url" placeholder="https://www.tiktok.com/@username/video/..." autocomplete="url">
+        <button id="pasteBtn" class="btn btn-light" type="button">TEMPEL</button>
+      </div>
+      <div class="provider-row">
+        <div>
+          <label class="field-label" for="provider">Pilih provider API</label>
+          <select id="provider">
+            <option value="yanz">YANZAPI</option>
+            <option value="tikwm">TIKWM</option>
+          </select>
+        </div>
+        <button id="fetchBtn" class="btn btn-dark" type="button">PROSES →</button>
+      </div>
+      <p class="hint">Gunakan tautan publik yang dapat diakses. Hanya unduh konten yang boleh kamu gunakan.</p>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="result" class="result panel hidden">
+      <div class="section-head">
+        <div><p class="eyebrow">02 / RESULT</p><h2>Media ditemukan</h2></div>
+        <span id="mediaType" class="pill">MEDIA</span>
+      </div>
+      <div class="media-info">
+        <img id="avatar" class="avatar hidden" alt="Foto profil kreator">
+        <div class="meta">
+          <strong id="author">Creator</strong>
+          <span id="title">Judul konten</span>
+          <span id="music"></span>
+        </div>
+      </div>
+      <div class="preview-wrap">
+        <img id="thumbnail" class="preview hidden" alt="Thumbnail TikTok">
+        <video id="videoPreview" class="preview hidden" controls playsinline></video>
+        <div id="photoGallery" class="gallery"></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="download-head">
+        <h3>Opsi unduhan</h3><span class="hint">Pilih file yang tersedia</span>
+      </div>
+      <div id="downloads" class="download-list"></div>
+      <div class="secondary-actions">
+        <button id="copyCaption" class="btn btn-light" type="button">SALIN JUDUL</button>
+        <button id="downloadThumb" class="btn btn-light" type="button">THUMBNAIL</button>
+        <button id="downloadAvatar" class="btn btn-light" type="button">FOTO PROFIL</button>
+      </div>
+    </section>
+
+    <footer><span>RIZZ.TT © 2026</span><span>NEO BRUTALISM INTERFACE</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
